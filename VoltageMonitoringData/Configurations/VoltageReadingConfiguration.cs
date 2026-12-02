@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using VoltageMonitoringApi.Data.Entities;
+using VoltageMonitoringData.Entities;
 
-namespace VoltageMonitoringApi.Data.Configurations
+namespace VoltageMonitoringData.Configurations
 {
     public class VoltageReadingConfiguration : IEntityTypeConfiguration<VoltageReading>
     {

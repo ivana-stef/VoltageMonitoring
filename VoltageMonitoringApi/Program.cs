@@ -1,5 +1,4 @@
-using Microsoft.EntityFrameworkCore;
-using VoltageMonitoringApi.Data;
+using VoltageMonitoringData;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,10 +9,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options
-        .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
-        .UseSnakeCaseNamingConvention());
+builder.Services.AddVoltageMonitoringData(builder.Configuration);
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>();

@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using VoltageMonitoringApi.Data.Entities;
+using VoltageMonitoringData.Entities;
 
-namespace VoltageMonitoringApi.Data
+namespace VoltageMonitoringData
 {
     public class AppDbContext : DbContext
     {

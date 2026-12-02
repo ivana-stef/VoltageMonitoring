@@ -1,6 +1,6 @@
-﻿using VoltageMonitoringApi.Data.Enums;
+﻿using VoltageMonitoringData.Enums;
 
-namespace VoltageMonitoringApi.Data.Entities
+namespace VoltageMonitoringData.Entities
 {
     public class Transformer
     {

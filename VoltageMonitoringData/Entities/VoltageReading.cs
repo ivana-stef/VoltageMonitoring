@@ -1,4 +1,4 @@
-﻿namespace VoltageMonitoringApi.Data.Entities
+﻿namespace VoltageMonitoringData.Entities
 {
     public class VoltageReading
     {

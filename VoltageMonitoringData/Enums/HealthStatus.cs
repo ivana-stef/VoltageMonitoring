@@ -1,4 +1,4 @@
-﻿namespace VoltageMonitoringApi.Data.Enums
+﻿namespace VoltageMonitoringData.Enums
 {
     public enum HealthStatus : short
     {

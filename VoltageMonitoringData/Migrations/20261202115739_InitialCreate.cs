@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace VoltageMonitoringApi.Data.Migrations
+namespace VoltageMonitoringData.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

@@ -2,18 +2,21 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using VoltageMonitoringApi.Data;
+using VoltageMonitoringData;
 
 #nullable disable
 
-namespace VoltageMonitoringApi.Data.Migrations
+namespace VoltageMonitoringData.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    partial class AppDbContextModelSnapshot : ModelSnapshot
+    [Migration("20261202115739_InitialCreate")]
+    partial class InitialCreate
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -22,7 +25,7 @@ namespace VoltageMonitoringApi.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("VoltageMonitoringApi.Data.Entities.Transformer", b =>
+            modelBuilder.Entity("VoltageMonitoringData.Entities.Transformer", b =>
                 {
                     b.Property<int>("AssetId")
                         .HasColumnType("integer")
@@ -61,7 +64,7 @@ namespace VoltageMonitoringApi.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("VoltageMonitoringApi.Data.Entities.VoltageReading", b =>
+            modelBuilder.Entity("VoltageMonitoringData.Entities.VoltageReading", b =>
                 {
                     b.Property<int>("AssetId")
                         .HasColumnType("integer")
@@ -84,9 +87,9 @@ namespace VoltageMonitoringApi.Data.Migrations
                     b.ToTable("voltage_readings", (string)null);
                 });
 
-            modelBuilder.Entity("VoltageMonitoringApi.Data.Entities.VoltageReading", b =>
+            modelBuilder.Entity("VoltageMonitoringData.Entities.VoltageReading", b =>
                 {
-                    b.HasOne("VoltageMonitoringApi.Data.Entities.Transformer", null)
+                    b.HasOne("VoltageMonitoringData.Entities.Transformer", null)
                         .WithMany()
                         .HasForeignKey("AssetId")
                         .OnDelete(DeleteBehavior.Cascade)
