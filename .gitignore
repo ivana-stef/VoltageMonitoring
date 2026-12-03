@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Sample input data - provided separately, loaded from a configurable path (Import:FilePath)
+/Data/*
+!/Data/.gitkeep

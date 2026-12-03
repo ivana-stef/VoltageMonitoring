@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "VoltageMonitoringImporter": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
