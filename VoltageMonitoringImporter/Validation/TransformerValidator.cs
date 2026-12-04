@@ -72,8 +72,7 @@ namespace VoltageMonitoringImporter.Validation
                 }
             }
 
-            report.TransformersAccepted++;
-            report.ReadingsAccepted += readings.Count;
+            readings = RemoveDuplicates(readings, report);
 
             return new ValidatedTransformer(transformer, readings);
 
@@ -120,6 +119,42 @@ namespace VoltageMonitoringImporter.Validation
             };
 
             return parsed && float.IsFinite(voltage) && voltage > 0;
+        }
+
+        private static List<VoltageReading> RemoveDuplicates(List<VoltageReading> readings, ImportReport report)
+        {
+            var result = new List<VoltageReading>(readings.Count);
+
+            foreach (var group in readings.GroupBy(r => r.Timestamp))
+            {
+                int copies = group.Count();
+
+                if (copies == 1)
+                {
+                    result.Add(group.First());
+                    continue;
+                }
+
+                var distinctVoltages = group.Select(g => g.Voltage).Distinct().ToList();
+
+                if (distinctVoltages.Count == 1)
+                {
+                    result.Add(group.First());
+                    for (int i = 0; i < copies; i++)
+                    {
+                        report.AddIssue(ImportIssue.DuplicatedReading);
+                    }                   
+                }
+                else
+                {
+                    for (int i = 0; i < copies; i++)
+                    {
+                        report.AddIssue(ImportIssue.ConflictingReading);
+                    }
+                }
+            }
+
+            return result;
         }
     }
 }

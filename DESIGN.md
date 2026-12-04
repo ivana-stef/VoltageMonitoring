@@ -52,6 +52,10 @@ Key decisions and trade-offs:
 | timestamp missing or invalid | skip reading and log
 | voltage is null/empty/not a number/less then 0 etc | skip reading and log
 
+| duplicate assetId | accept first, skip later entry/ies, log DuplicateTransformer 
+| multiple readings, same timestamp, same voltage | accept one and log duplicate reading
+| multiple readings, same timestamp, differet voltage | skip all occurences and log conflicting readings
+
 ## 4. Import
 
 Two classes that mirror the JSON as it is, including its dirty data, structurally broken file stops the import, while bad values never do.

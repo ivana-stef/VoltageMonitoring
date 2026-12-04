@@ -12,6 +12,8 @@ namespace VoltageMonitoringImporter.Validation
         ReadingMissing,
         TimestampInvalid,
         VoltageMissingOrInvalid,
-        DuplicatedRecord
+        DuplicatedTransformer,
+        DuplicatedReading,
+        ConflictingReading,
     }
 }

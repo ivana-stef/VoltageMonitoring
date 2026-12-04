@@ -22,6 +22,7 @@ namespace VoltageMonitoringImporter
 
             await using var stream = File.OpenRead(filePath);
             var report = new ImportReport();
+            var importedTransformersAssetIds = new HashSet<int>();
             await foreach (var transformer in JsonSerializer.DeserializeAsyncEnumerable<TransformerJson>(stream, jsonOptions, cancellationToken))
             {
                 ValidatedTransformer? validatedTransformer = TransformerValidator.Validate(transformer, report);
@@ -29,6 +30,13 @@ namespace VoltageMonitoringImporter
                 {
                     continue;
                 }
+                if (!importedTransformersAssetIds.Add(validatedTransformer.Transformer.AssetId))
+                {
+                    report.AddIssue(ImportIssue.DuplicatedTransformer);
+                    continue;
+                }
+                report.TransformersAccepted++;
+                report.ReadingsAccepted += validatedTransformer.Readings.Count;
             }
 
             stopwatch.Stop();
