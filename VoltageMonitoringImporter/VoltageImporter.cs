@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.Text.Json;
+using VoltageMonitoringData;
 using VoltageMonitoringImporter.Json;
 using VoltageMonitoringImporter.Validation;
 
@@ -10,9 +11,11 @@ namespace VoltageMonitoringImporter
     {
         private static readonly JsonSerializerOptions jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         private readonly ILogger<VoltageImporter> _logger;
-        public VoltageImporter(ILogger<VoltageImporter> logger)
+        private readonly AppDbContext _db;
+        public VoltageImporter(ILogger<VoltageImporter> logger, AppDbContext db)
         {
             _logger = logger;
+            _db = db;
         }
 
         public async Task RunAsync(string filePath, CancellationToken cancellationToken)

@@ -1,6 +1,8 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using VoltageMonitoringData;
 using VoltageMonitoringImporter;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
@@ -10,6 +12,7 @@ HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicati
 });
 
 builder.Services.AddTransient<VoltageImporter>();
+builder.Services.AddVoltageMonitoringData(builder.Configuration);
 
 using IHost host = builder.Build();
 
@@ -34,6 +37,12 @@ try
     }
 
     using IServiceScope serviceScope = host.Services.CreateScope();
+    var db = serviceScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    logger.LogInformation("Applying database migrations...");
+    await db.Database.MigrateAsync();
+    logger.LogInformation("Database schema is up to date.");
+
     var importer = serviceScope.ServiceProvider.GetRequiredService<VoltageImporter>();
 
     await importer.RunAsync(filePath, CancellationToken.None);
