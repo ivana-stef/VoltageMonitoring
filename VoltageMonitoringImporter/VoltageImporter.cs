@@ -2,11 +2,13 @@
 using System.Diagnostics;
 using System.Text.Json;
 using VoltageMonitoringImporter.Json;
+using VoltageMonitoringImporter.Validation;
 
 namespace VoltageMonitoringImporter
 {
     public class VoltageImporter
     {
+        private static readonly JsonSerializerOptions jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         private readonly ILogger<VoltageImporter> _logger;
         public VoltageImporter(ILogger<VoltageImporter> logger)
         {
@@ -15,41 +17,44 @@ namespace VoltageMonitoringImporter
 
         public async Task RunAsync(string filePath, CancellationToken cancellationToken)
         {
-            _logger.LogInformation("Starting voltage import process.");
+            _logger.LogInformation("Starting import from {FilePath}.", filePath);
             var stopwatch = Stopwatch.StartNew();
 
-            var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-
-            int transformerCount = 0;
-            int readingCount = 0;
-            int nullEntries = 0;
-
             await using var stream = File.OpenRead(filePath);
+            var report = new ImportReport();
             await foreach (var transformer in JsonSerializer.DeserializeAsyncEnumerable<TransformerJson>(stream, jsonOptions, cancellationToken))
             {
-                if (transformer == null)
+                ValidatedTransformer? validatedTransformer = TransformerValidator.Validate(transformer, report);
+                if (validatedTransformer is  null)
                 {
-                    nullEntries++;
-                    _logger.LogWarning("Encountered a null transformer entry in the JSON file.");
                     continue;
-                }
-
-                else
-                {
-                    transformerCount++;
-                    if (transformer.VoltageReadings != null)
-                    {
-                        readingCount += transformer.VoltageReadings.Count;
-                    }
                 }
             }
 
             stopwatch.Stop();
-            _logger.LogInformation(
-        "Read {Transformers} transformers and {Readings} readings in {ElapsedMs} ms ({NullEntries} null entries)",
-        transformerCount, readingCount, stopwatch.ElapsedMilliseconds, nullEntries);
+            LogReport(report, stopwatch.Elapsed);
 
             return;
+        }
+
+        private void LogReport(ImportReport report, TimeSpan elapsed)
+        {
+            _logger.LogInformation(
+                "Import finished in {ElapsedMs} ms. Transformers: {TransformersAccepted} of {TransformersProcessed} accepted. Readings: {ReadingsAccepted} of {ReadingsProcessed} accepted.",
+                (long)elapsed.TotalMilliseconds,
+                report.TransformersAccepted, report.TransformersProcessed,
+                report.ReadingsAccepted, report.ReadingsProcessed);
+
+            if (report.IssuesFound.Count == 0)
+            {
+                _logger.LogInformation("No data problems found.");
+                return;
+            }
+
+            foreach ((ImportIssue issue, int count) in report.IssuesFound.OrderBy(i => i.Key))
+            {
+                _logger.LogWarning("Data problem {Issue}: {Count}", issue, count);
+            }
         }
     }
 }

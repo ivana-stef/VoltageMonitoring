@@ -38,6 +38,28 @@ Key decisions and trade-offs:
 - **Indexes on `transformers`:** `region`, `health`, `name` (B-tree) for filtering and sorting.
 - **Search:** no trigram index for now; at the sample size a full scan is fast. TBD for production scale.
 
+## 3. Data problems found and/or presumed and how they are handled
+
+| Problem | Handling |
+|---|---|
+| null entry in the array | skip transformer
+| assetId missing or invalid | skip and log transformer
+| name missing or blank | skip and log transformer
+| health wrong case, or contains space | trim, compare ignoring case and accept transformer (log the fixing)
+| health missing or invalid | skip and log transformer
+| region missing | store null, accept and log transformer
+| voltageReadings missing or empty | accept just transformer
+| timestamp missing or invalid | skip reading and log
+| voltage is null/empty/not a number/less then 0 etc | skip reading and log
+
+## 4. Import
+
+Two classes that mirror the JSON as it is, including its dirty data, structurally broken file stops the import, while bad values never do.
+
+## 5. Tests
+
+Added unit tests for checking parsed value from JSON (health and timestamp)
+
 ## Use of AI tools
 
 I used Claude (Anthropic) as an assistant:

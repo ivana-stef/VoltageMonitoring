@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="VoltageMonitoringApi/VoltageMonitoringApi.csproj" />
   <Project Path="VoltageMonitoringData/VoltageMonitoringData.csproj" Id="77fc6ccb-4ad0-439b-b9a9-ec2d709f717b" />
+  <Project Path="VoltageMonitoringImporter.Tests/VoltageMonitoringImporter.Tests.csproj" />
   <Project Path="VoltageMonitoringImporter/VoltageMonitoringImporter.csproj" Id="bcb9a8b4-af0c-4a94-9a9c-039ae32b6533" />
 </Solution>
