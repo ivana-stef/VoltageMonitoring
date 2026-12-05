@@ -1,10 +1,18 @@
+using System.Text.Json.Serialization;
+using VoltageMonitoringApi.Common;
+using VoltageMonitoringApi.Features;
 using VoltageMonitoringData;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddProblemDetails();
+
+builder.Services.AddScoped<IQueryHandler<GetTransformersQuery, PagedResult<TransformerDTO>>, GetTransformersHandler>();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -15,6 +23,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 app.MapHealthChecks("/health");
 

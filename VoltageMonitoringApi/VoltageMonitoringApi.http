@@ -1,6 +1,12 @@
-@VoltageMonitoringApi_HostAddress = http://localhost:5062
+@VoltageMonitoringApi_HostAddress = https://localhost:7257
 
-GET {{VoltageMonitoringApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### First page
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers
+
+### Search, page 2
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?search=grid&page=2&pageSize=10
+
+### Invalid: should return 400
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?pageSize=500
 
 ###
