@@ -14,5 +14,13 @@ namespace VoltageMonitoringApi.Controllers
         public Task<PagedResult<TransformerDTO>> Get([FromQuery ] GetTransformersQuery query, [FromServices] IQueryHandler<GetTransformersQuery, PagedResult<TransformerDTO>> handler,
         CancellationToken cancellationToken)
         => handler.HandleAsync(query, cancellationToken);
+    
+
+        [HttpGet("regions")]
+        [ProducesResponseType<IReadOnlyList<string>>(StatusCodes.Status200OK)]
+        public Task<IReadOnlyList<string>> GetRegions([FromServices] IQueryHandler<GetRegionsQuery, IReadOnlyList<string>> handler,
+            CancellationToken cancellationToken)
+            => handler.HandleAsync(new GetRegionsQuery(), cancellationToken);
     }
+
 }
