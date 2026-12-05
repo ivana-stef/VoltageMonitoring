@@ -6,6 +6,6 @@
         public string? Name { get; set; }
         public string? Region { get; set; }
         public string? Health { get; set; }
-        public List<VoltageReadingJson>? VoltageReadings { get; set; }
+        public List<VoltageReadingJson?>? VoltageReadings { get; set; }
     }
 }
