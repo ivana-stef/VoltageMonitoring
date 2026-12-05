@@ -12,6 +12,8 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails();
 
 builder.Services.AddScoped<IQueryHandler<GetTransformersQuery, PagedResult<TransformerDTO>>, GetTransformersHandler>();
+builder.Services.AddScoped<IQueryHandler<GetRegionsQuery, IReadOnlyList<string>>, GetRegionsHandler>();
+builder.Services.AddScoped<IQueryHandler<GetReadingsQuery, ReadingsResult>, GetReadingsHandler>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

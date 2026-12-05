@@ -9,4 +9,34 @@ GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?search=grid&page=2&pag
 ### Invalid: should return 400
 GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?pageSize=500
 
+### Filter by region and health
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?region=York&health=Poor
+
+### Sort by health, worst first
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?sortBy=health&sortDir=desc
+
+### Everything combined
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?search=grid&region=York&sortBy=name&sortDir=asc&page=1&pageSize=10
+
+### Invalid enum value: should return 400
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers?sortBy=voltage
+
+### Regions for the filter dropdown
+GET {{VoltageMonitoringApi_HostAddress}}/api/transformers/regions
+
+### Daily averages, first week of September, two transformers
+GET {{VoltageMonitoringApi_HostAddress}}/api/readings?assetIds=1&assetIds=2&from=2026-09-01T00:00:00Z&to=2026-09-08T00:00:00Z&bucket=day
+
+### Hourly, one day
+GET {{VoltageMonitoringApi_HostAddress}}/api/readings?assetIds=1&from=2026-09-01T00:00:00Z&to=2026-09-02T00:00:00Z&bucket=hour
+
+### Outside the data: empty points
+GET {{VoltageMonitoringApi_HostAddress}}/api/readings?assetIds=1&from=2025-01-01T00:00:00Z&to=2025-01-08T00:00:00Z&bucket=day
+
+### 400: too long for hourly buckets
+GET {{VoltageMonitoringApi_HostAddress}}/api/readings?assetIds=1&from=2026-08-01T00:00:00Z&to=2026-10-01T00:00:00Z&bucket=hour
+
+### 400: no transformers
+GET {{VoltageMonitoringApi_HostAddress}}/api/readings?from=2026-09-01T00:00:00Z&to=2026-09-02T00:00:00Z
+
 ###
