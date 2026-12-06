@@ -10,6 +10,7 @@ export async function getTransformers(query: TransformerQuery, signal?: AbortSig
     sortDir: query.sortDir,
   })
 
+  if (query.search) params.set('search', query.search)
   if (query.region) params.set('region', query.region)
   if (query.health) params.set('health', query.health)
 
