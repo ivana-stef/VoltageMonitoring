@@ -60,9 +60,17 @@ Key decisions and trade-offs:
 
 Two classes that mirror the JSON as it is, including its dirty data, structurally broken file stops the import, while bad values never do.
 
-## 5. Tests
+## 5. Frontend
+
+UI library: Element Plus (MIT). This was chosen because it is open-source and not too big(and I dont have real production experience with Vue.js, so I just explored a bit). The table and paginator are only used as display components.
+
+## 6. Tests
 
 Added unit tests for checking parsed value from JSON (health and timestamp)
+
+## 7. Production scaling
+
+Pre-aggregated daily values table (daily voltages - asset_id, date, avg, min, max)
 
 ## Use of AI tools
 

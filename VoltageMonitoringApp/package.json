@@ -16,6 +16,7 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "element-plus": "^2.14.9",
     "vue": "^3.5.42",
     "vue-router": "^5.3.1"
   },

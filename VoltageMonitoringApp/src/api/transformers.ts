@@ -1,8 +1,17 @@
+import type { TransformerQuery } from '@/model/TransformerQuery'
 import type { PagedResult } from '../model/PagedResult'
 import type { Transformer } from '../model/Transformer'
 
-export async function getTransformers(page = 1, pageSize = 25, signal?: AbortSignal): Promise<PagedResult<Transformer>> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+export async function getTransformers(query: TransformerQuery, signal?: AbortSignal): Promise<PagedResult<Transformer>> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    sortBy: query.sortBy,
+    sortDir: query.sortDir,
+  })
+
+  if (query.region) params.set('region', query.region)
+  if (query.health) params.set('health', query.health)
 
   const response = await fetch(`/api/transformers?${params}`, { signal })
 
@@ -11,4 +20,14 @@ export async function getTransformers(page = 1, pageSize = 25, signal?: AbortSig
   }
 
   return (await response.json()) as PagedResult<Transformer>
+}
+
+export async function getRegions(signal?: AbortSignal): Promise<string[]> {
+    const response = await fetch('/api/transformers/regions', { signal })
+
+    if (!response.ok) {
+        throw new Error(`Loading regions failed (${response.status} ${response.statusText})`)
+    }
+
+    return (await response.json()) as string[]
 }
