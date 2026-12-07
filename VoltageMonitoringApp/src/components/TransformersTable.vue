@@ -4,8 +4,25 @@ import type { HealthStatus, Transformer } from '@/model/Transformer';
 import { getTransformers, getRegions } from '@/api/transformers';
 import type { PagedResult } from '@/model/PagedResult';
 import type { SortBy, SortDirection, TransformerFilters } from '@/model/TransformerQuery';
+import { MAX_SELECTED_TRANSFORMERS } from '@/model/ReadingsQuery';
 
 const healthOptions: HealthStatus[] = ['Excellent', 'Good', 'Fair', 'Poor', 'Critical']
+
+const selected = defineModel<number[]>('selected', { default: () => [] })
+
+function isSelected(assetId: number) {
+    return selected.value.includes(assetId)
+}
+
+function canSelectMore() {
+    return selected.value.length < MAX_SELECTED_TRANSFORMERS
+}
+
+function toggleSelected(assetId: number) {
+    selected.value = isSelected(assetId)
+        ? selected.value.filter(id => id !== assetId)
+        : [...selected.value, assetId]
+}
 
 const page = ref(1)
 const pageSize = ref(25)
@@ -95,12 +112,23 @@ watch([page, pageSize, sortBy, sortDir, applied], load, { immediate: true })
 
         <el-button type="primary" native-type="submit">Search</el-button>
         <el-button @click="resetFilters">Reset</el-button>
+
+        <span class="selection-count">
+            {{ selected.length }} / {{ MAX_SELECTED_TRANSFORMERS }} selected for the chart
+        </span>
     </form>
 
     <el-alert v-if="error" type="error" :title="error" show-icon :closable="false" />
 
     <el-table v-loading="loading" :data="result?.items ?? []" row-key="assetId" empty-text="No transformers found."
         border stripe max-height="450" :default-sort="{ prop: 'name', order: 'ascending' }" @sort-change="onSortChange">
+        <el-table-column width="48" align="center">
+            <template #default="{ row }">
+                <el-checkbox :model-value="isSelected(row.assetId)"
+                    :disabled="!isSelected(row.assetId) && !canSelectMore()"
+                    :aria-label="`Show ${row.name} on the chart`" @change="toggleSelected(row.assetId)" />
+            </template>
+        </el-table-column>
         <el-table-column prop="name" label="Name" min-width="220" show-overflow-tooltip sortable="custom"
             :sort-orders="['ascending', 'descending']" />
         <el-table-column prop="region" label="Region" width="160" sortable="custom"
@@ -125,6 +153,12 @@ watch([page, pageSize, sortBy, sortDir, applied], load, { immediate: true })
 
 .el-alert {
     margin-bottom: 1rem;
+}
+
+.selection-count {
+    margin-left: auto;
+    align-self: center;
+    color: var(--el-text-color-secondary);
 }
 
 .el-pagination {

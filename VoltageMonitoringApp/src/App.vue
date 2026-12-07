@@ -1,5 +1,17 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import TransformersTable from '@/components/TransformersTable.vue'
+import VoltageChart from '@/components/VoltageChart.vue'
+import type { BucketSize } from '@/model/ReadingsQuery'
+
+function lastDays(count: number): [Date, Date] {
+  const today = new Date()
+  return [new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1)), today]
+}
+
+const selectedIds = ref<number[]>([])
+const days = ref<[Date, Date]>(lastDays(7))
+const bucket = ref<BucketSize>('Hour')
 </script>
 
 <template>
@@ -10,13 +22,12 @@ import TransformersTable from '@/components/TransformersTable.vue'
 
     <el-card shadow="never" class="section">
       <template #header>Transformers</template>
-      <TransformersTable />
+      <TransformersTable v-model:selected="selectedIds" />
     </el-card>
 
     <el-card shadow="never" class="section">
       <template #header>Voltage</template>
-      <!-- VoltageChart comes here -->
-      <el-empty description="Select transformers in the table to see their voltage." :image-size="60" />
+      <VoltageChart :asset-ids="selectedIds" v-model:days="days" v-model:bucket="bucket" />
     </el-card>
   </main>
 </template>
