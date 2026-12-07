@@ -1,17 +1,27 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import TransformersTable from '@/components/TransformersTable.vue'
 import VoltageChart from '@/components/VoltageChart.vue'
 import type { BucketSize } from '@/model/ReadingsQuery'
+import { readUrlState, writeUrlState } from './urlState'
 
 function lastDays(count: number): [Date, Date] {
   const today = new Date()
   return [new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1)), today]
 }
 
-const selectedIds = ref<number[]>([])
-const days = ref<[Date, Date]>(lastDays(7))
-const bucket = ref<BucketSize>('Hour')
+const initial = readUrlState({ ids: [], days: lastDays(7), bucket: 'Hour' })
+
+const selectedIds = ref<number[]>(initial.ids)
+const days = ref<[Date, Date]>(initial.days)
+const bucket = ref<BucketSize>(initial.bucket)
+
+watch(
+  [selectedIds, days, bucket],
+  () => writeUrlState({ ids: selectedIds.value, days: days.value, bucket: bucket.value }),
+  { immediate: true },
+)
+
 </script>
 
 <template>
