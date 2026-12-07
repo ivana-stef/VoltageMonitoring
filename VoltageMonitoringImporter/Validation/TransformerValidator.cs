@@ -118,7 +118,7 @@ namespace VoltageMonitoringImporter.Validation
                 _ => false
             };
 
-            return parsed && float.IsFinite(voltage) && voltage > 0;
+            return parsed && float.IsFinite(voltage) && voltage >= 0;
         }
 
         private static List<VoltageReading> RemoveDuplicates(List<VoltageReading> readings, ImportReport report)
