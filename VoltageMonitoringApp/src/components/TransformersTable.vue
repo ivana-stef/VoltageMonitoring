@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from 'vue';
-import type { HealthStatus, Transformer } from '@/model/Transformer';
+import { HEALTH_STATUSES, type Transformer } from '@/model/Transformer';
 import { getTransformers, getRegions } from '@/api/transformers';
 import type { PagedResult } from '@/model/PagedResult';
 import type { SortBy, SortDirection, TransformerFilters } from '@/model/TransformerQuery';
 import { MAX_SELECTED_TRANSFORMERS } from '@/model/ReadingsQuery';
 
-const healthOptions: HealthStatus[] = ['Excellent', 'Good', 'Fair', 'Poor', 'Critical']
-
 const selected = defineModel<number[]>('selected', { default: () => [] })
+const applied = defineModel<TransformerFilters>('filters', { default: () => ({}) })
 
 function isSelected(assetId: number) {
     return selected.value.includes(assetId)
@@ -29,8 +28,7 @@ const pageSize = ref(25)
 const sortBy = ref<SortBy>('name')
 const sortDir = ref<SortDirection>('asc')
 
-const draft = reactive<TransformerFilters>({})
-const applied = ref<TransformerFilters>({})
+const draft = reactive<TransformerFilters>({ ...applied.value })
 
 const regions = ref<string[]>([])
 const result = ref<PagedResult<Transformer> | null>(null)
@@ -107,7 +105,7 @@ watch([page, pageSize, sortBy, sortDir, applied], load, { immediate: true })
         </el-select>
 
         <el-select v-model="draft.health" placeholder="All health values" clearable style="width: 200px">
-            <el-option v-for="h in healthOptions" :key="h" :label="h" :value="h" />
+            <el-option v-for="h in HEALTH_STATUSES" :key="h" :label="h" :value="h" />
         </el-select>
 
         <el-button type="primary" native-type="submit">Search</el-button>

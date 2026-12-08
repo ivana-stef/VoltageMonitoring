@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import TransformersTable from '@/components/TransformersTable.vue'
 import VoltageChart from '@/components/VoltageChart.vue'
 import type { BucketSize } from '@/model/ReadingsQuery'
+import type { TransformerFilters } from '@/model/TransformerQuery'
 import { readUrlState, writeUrlState } from './urlState'
 
 function lastDays(count: number): [Date, Date] {
@@ -10,15 +11,16 @@ function lastDays(count: number): [Date, Date] {
   return [new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1)), today]
 }
 
-const initial = readUrlState({ ids: [], days: lastDays(7), bucket: 'Hour' })
+const initial = readUrlState({ filters: {}, ids: [], days: lastDays(7), bucket: 'Hour' })
 
+const filters = ref<TransformerFilters>(initial.filters)
 const selectedIds = ref<number[]>(initial.ids)
 const days = ref<[Date, Date]>(initial.days)
 const bucket = ref<BucketSize>(initial.bucket)
 
 watch(
-  [selectedIds, days, bucket],
-  () => writeUrlState({ ids: selectedIds.value, days: days.value, bucket: bucket.value }),
+  [filters, selectedIds, days, bucket],
+  () => writeUrlState({ filters: filters.value, ids: selectedIds.value, days: days.value, bucket: bucket.value }),
   { immediate: true },
 )
 
@@ -32,7 +34,7 @@ watch(
 
     <el-card shadow="never" class="section">
       <template #header>Transformers</template>
-      <TransformersTable v-model:selected="selectedIds" />
+      <TransformersTable v-model:selected="selectedIds" v-model:filters="filters" />
     </el-card>
 
     <el-card shadow="never" class="section">
