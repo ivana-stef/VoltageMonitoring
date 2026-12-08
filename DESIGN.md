@@ -7,13 +7,14 @@ Vue 3 + TypeScript (SPA)  →  ASP.NET Core Web API (.NET 10)  →  PostgreSQL 1
                                   EF Core 10 + Npgsql             (Docker)
 ```
 
-| Part | Choice | Why |
+| Part | Choice | Comment |
 |---|---|---|
-| Backend | ASP.NET Core Web API, controllers | TODO |
-| Data access | EF Core with Npgsql, snake_case naming | Migrations, LINQ for filtering/sorting; TODO raw SQL / COPY for bulk import? |
-| Database | PostgreSQL 17 in Docker | TODO |
-| Frontend | Vue 3 + TypeScript, TODO UI/chart library | TODO |
-| Import | TODO on start-up / single command | TODO |
+| Backend | ASP.NET Core Web API, controllers, Light CQRS | |
+| Data access | EF Core with Npgsql, snake_case naming | Migrations, LINQ for filtering/sorting; raw SQL where PostgreSQL does it better (binary COPY and INSERT ... ON CONFLICT for the import, date_bin for buckets)|
+| Database | PostgreSQL 17 in Docker | |
+| Frontend | Vue 3 + TypeScript, Element Plus (UI), ECharts via vue-echarts (chart) | See section 5 |
+| Import |  Separate importer console app | Single responsibility, convenient for possible future scheduled execution  |
+
 
 Health check: `GET /health` (includes a database check).
 
@@ -28,9 +29,9 @@ Key decisions and trade-offs:
     links use, so it is the primary key.
   - `voltage_readings`: at production scale (billions of rows) a `bigint id` would add ~8 bytes per row plus a
     second index to maintain on every insert, and no query would use it.
-- **Composite key `(asset_id, timestamp)`.** It allows only one reading per transformer per hour, makes re-imports
-  idempotent (`INSERT ... ON CONFLICT DO NOTHING`), 
-  and matches the chart query (`asset_id IN (...) AND timestamp BETWEEN ...`). The key's column order matters: `asset_id` first.
+- **Composite key `(asset_id, timestamp)`.** It allows only one reading per transformer per timestamp, makes re-imports
+  idempotent (`INSERT ... ON CONFLICT DO NOTHING`), and matches the chart query (`timestamp >= from AND timestamp < to`). 
+    The key's column order matters: `asset_id` first.
 - **Column order `asset_id, voltage, timestamp`.** Putting the two 4-byte columns before the 8-byte timestamp avoids
   PostgreSQL alignment padding (16 bytes of column data per row instead of 20). `HasColumnOrder` is needed because
   EF puts key columns first by default.
@@ -50,32 +51,107 @@ Key decisions and trade-offs:
 | region missing | store null, accept and log transformer
 | voltageReadings missing or empty | accept just transformer
 | timestamp missing or invalid | skip reading and log
-| voltage is null/empty/not a number/less then 0 etc | skip reading and log
-
-| duplicate assetId | accept first, skip later entry/ies, log DuplicateTransformer 
+| voltage is null/empty/not a number/less than 0 etc | skip reading and log
+| duplicate assetId | accept first valid entry, skip later entry/ies, log DuplicateTransformer 
 | multiple readings, same timestamp, same voltage | accept one and log duplicate reading
-| multiple readings, same timestamp, differet voltage | skip all occurences and log conflicting readings
+| multiple readings, same timestamp, different voltage | skip all occurrences and log conflicting readings
 
 ## 4. Import
 
-Two classes that mirror the JSON as it is, including its dirty data, structurally broken file stops the import, while bad values never do.
+Two classes that mirror the JSON as it is, including its dirty data, structurally broken file stops the import, while bad values never do. JsonElement is mapped by hand so "assetId": "abc" skips one transformer instead of failing the whole file.
+
+Streaming (DeserializeAsyncEnumerable<JsonElement>): memory stays flat whatever the file size.
+
+Batches of about 50,000 readings, one transaction per batch: bounded memory and fast COPY.
+- Trade-off: the import isn't atomic across the whole file. If it fails halfway, earlier batches stay committed.
+- That's acceptable because a re-run is idempotent and completes the rest.
+
+Idempotency
+- Transformers are upserted, but only rows that really changed are written (IS DISTINCT FROM).
+
+Duplicate assetIds are detected with an in-memory set: fine for 100,000 ids, which is a few MB.
+
+Import report: counts issue type
+- report still doesn't say which records are skipped
+- With more time: write skipped records with their reason to a file or table; Decide how corrected readings should be handled: an existing reading is never overwritten (`ON CONFLICT DO NOTHING`), so a corrected voltage in a later file is ignored.
+
+`ImportWriter` gets its connection from `AppDbContext`, which saved a separate connection setup. 
+- Trade-off: the staging tables need one connection that stays open for the whole import, and that only holds because the context is scoped and the connection is opened explicitly;
+- With more time: Give `ImportWriter` its own connection from an `NpgsqlDataSource` (shared with EF Core) instead of taking it from `AppDbContext`
 
 ## 5. Frontend
 
-UI library: Element Plus (MIT). This was chosen because it is open-source and not too big(and I dont have real production experience with Vue.js, so I just explored a bit). The table and paginator are only used as display components.
+UI library: Element Plus (MIT). This was chosen because it is open-source and not too big (and I don't have real production experience with Vue.js, so I just explored a bit). The table and paginator are only used as display components.
 
-## 6. Tests
+Chart library: Apache ECharts (Apache-2.0) through vue-echarts (MIT).
+- It has a real time axis, a legend per line and handles several series well, without extra plugins
+  (Chart.js would need a separate date adapter for the time axis).
+- Only the parts that are used (line chart, grid, legend, canvas renderer) are registered, so the rest of ECharts
+  is not in the bundle.
 
-Added unit tests for checking parsed value from JSON (health and timestamp)
+ the applied table filters (search, region, health) and the chart state (selected transformers, days, bucket) are kept in the URL, so the address bar is always the link to share.
+  Sorting and the table page are not included; a link always opens on the first page. e.g.
+`/?search=prim&region=Glasgow&health=Good&ids=500&ids=154&ids=332&ids=476&ids=169&from=2026-09-01&to=2026-09-09&bucket=Hour`.
 
-## 7. Production scaling
 
-Pre-aggregated daily values table (daily voltages - asset_id, date, avg, min, max)
+Would be done with more time: tooltip. min/max band since the data is already returned, disabling actions on UI instead of showing API's error, load Element plus component on demand to reduce bundle size
+
+## 6. Limits
+
+Every request is bounded, so neither the database work nor the response size grows with the data set.
+Limits are checked by the API (validation on the query classes) and return `400` with a message.
+The frontend respects them as well, so a user normally never sees the error.
+
+| Limit | Value | Enforced in the API by | In the frontend | Why |
+|---|---|---|---|---|
+| Page size (`GET /api/transformers`) | 1–100, default 25 | `[Range(1, 100)]` on `PageSize` | page size choices 10 / 25 / 50 / 100 | bounded response size; a table page stays readable |
+| Search text, region filter | max 100 characters | `[MaxLength(100)]` | – | same as the column length |
+| Transformers per readings request (`GET /api/readings`) | 1–10 | `[MinLength(1), MaxLength(10)]` on `AssetIds` | checkboxes are disabled once 10 are selected | more lines are unreadable, and every line adds query work |
+| Time range with hourly buckets | max 31 days | `Validate()` on `GetReadingsQuery` | the API's message is shown |
+| Time range with daily buckets | max 2 years | `Validate()` on `GetReadingsQuery` | the API's message is shown |
+| `from` / `to` | both required, `from` before `to` | `[Required]`, `Validate()` | always set by the date picker |
+
+The time range is half-open, `[from, to)`, so neighbouring ranges never count a reading twice. In the frontend the
+user picks whole days; the last picked day is included.
+
+With these limits a readings request aggregates at most 10 × 31 × 24 = 7,440 hourly readings, or
+10 × 730 × 24 ≈ 175,000 readings for daily buckets over 2 years, using the `(asset_id, timestamp)` primary key.
+Longer ranges would need a coarser bucket or pre-aggregated data (see Production scaling).
+
+## 7. Tests
+
+Focus is on import, and data problems that are described in section 3.
+
+Added unit tests for checking parsed value from JSON (health and timestamp).
+Added one test for the transformer validator itself for checking the behaviour (skipping, accepting, fixing and reporting) of all data problems stated.
+Voltage importer test for dealing with duplicates.
+One integration test imports the same file twice into a real PostgreSQL database (Testcontainers) and checks that the second run adds no rows, changes nothing and completes without errors
+
+There are no frontend tests yet. With more time, the first one would be for the shareable link (`readUrlState` /
+`writeUrlState` in `urlState.ts`): reading hand-edited or broken links (invalid or duplicate ids, more than 10 ids,
+impossible dates, unknown bucket) falls back to defaults, and a written URL reads back to the same state.
+
+## 8. Production scaling
+
+100,000 transformers × 8,760 hourly readings per year × 3 years is about 2.6 billion rows.
+
+with one huge table and index it will get slow - partition by time, easier for archiving
+
+Pre-aggregated daily values table (daily voltages - asset_id, date, avg, min, max) updated by the import
+
+Name search - ILIKE '%x%' is a full scan so it works fine now - pg_trgm GIN index on name
+
+Regions list - candidate for caching
+
+API load - since it is only reading heavy, read replicas would be good solution
+
+Things that don't need to change even for production scaling are: streaming import, batching, the bounded request limits and server-side paging that are all already built for scale.
 
 ## Use of AI tools
 
 I used Claude (Anthropic) as an assistant:
 - to profile the sample data and find data problems (duplicates, invalid values, inconsistent health values);
 - to suggest the structure of this document.
+- to write tests for import according to rules documented here in section 3 
 
 The final design decisions are my own.
