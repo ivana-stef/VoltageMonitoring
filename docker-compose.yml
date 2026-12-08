@@ -16,5 +16,38 @@ services:
       timeout: 3s
       retries: 10
 
+  importer:
+    build:
+      context: .
+      dockerfile: VoltageMonitoringImporter/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=voltage_monitoring;Username=voltage;Password=voltage;GSS Encryption Mode=Disable
+      Import__FilePath: /data/${IMPORT_FILE:-sampledata.json}
+    volumes:
+      - ${DATA_DIR:-./Data}:/data:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: VoltageMonitoringApi/Dockerfile
+    depends_on:
+      importer:
+        condition: service_completed_successfully
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=voltage_monitoring;Username=voltage;Password=voltage;GSS Encryption Mode=Disable
+    ports:
+      - "5000:8080"
+
+  frontend:
+    build:
+      context: ./VoltageMonitoringApp
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
 volumes:
   pgdata:
