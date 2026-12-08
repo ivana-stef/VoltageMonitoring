@@ -33,6 +33,7 @@ URLs
 Web app: http://localhost:8080
 API: http://localhost:5000 (health check: `/health`)
 PostgreSQL: `localhost:5432`, database `voltage_monitoring`, user and password `voltage`
+API docs (Swagger): http://localhost:5000/swagger 
 
 Data is kept in the `pgdata` volume between runs. Running the import again does not duplicate anything.
 To start from an empty database: `docker compose down -v`.
@@ -63,6 +64,8 @@ Invalid requests return `400` with a [ProblemDetails](https://www.rfc-editor.org
 Times are UTC.
 
 Example requests for all endpoints are in `VoltageMonitoringApi/VoltageMonitoringApi.http`.
+
+Interactive documentation: /swagger; OpenAPI document: /openapi/v1.json.
 
 ## Local development (without Docker for the apps)
 
