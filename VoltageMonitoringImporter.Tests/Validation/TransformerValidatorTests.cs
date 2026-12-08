@@ -34,8 +34,8 @@ namespace VoltageMonitoringImporter.Tests.Validation
             Assert.Equal("T1", result.Transformer.Name);
             Assert.Equal("North", result.Transformer.Region);
             Assert.Equal(HealthStatus.Good, result.Transformer.Health);
-            Assert.Single(result.Readings);
-            Assert.Equal(33000.5f, result.Readings[0].Voltage);
+            var reading = Assert.Single(result.Readings);
+            Assert.Equal(33000.5f, reading.Voltage);
             Assert.Empty(report.IssuesFound);
         }
 
