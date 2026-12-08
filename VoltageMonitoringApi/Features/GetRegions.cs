@@ -20,7 +20,7 @@ namespace VoltageMonitoringApi.Features
             return await _dbContext.Transformers
                 .AsNoTracking()
                 .Where(t => t.Region != null)
-                .Select(t => t.Region)
+                .Select(t => t.Region!)
                 .Distinct()
                 .OrderBy(r => r)
                 .ToListAsync(cancellationToken);
