@@ -20,7 +20,9 @@ builder.Services.AddScoped<IQueryHandler<GetReadingsQuery, ReadingsResult>, GetR
 builder.Services.AddOpenApi();
 
 
-builder.Services.AddVoltageMonitoringData(builder.Configuration);
+builder.Services.AddVoltageMonitoringData(
+    builder.Configuration,
+    enableSensitiveDataLogging: builder.Environment.IsDevelopment());
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>();
